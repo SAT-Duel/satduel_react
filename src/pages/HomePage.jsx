@@ -297,15 +297,16 @@ const DEMO_QUESTION = {
 
 function MiniDemo() {
     const [picked, setPicked] = useState(null);
+    const [startedAt, setStartedAt] = useState(null);
     const [elapsed, setElapsed] = useState(0);
     const answered = picked !== null;
     const isRight = picked === DEMO_QUESTION.answer;
 
     useEffect(() => {
-        if (answered) return undefined;
-        const id = setInterval(() => setElapsed((e) => e + 1), 1000);
+        if (startedAt === null || answered) return undefined;
+        const id = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 1000);
         return () => clearInterval(id);
-    }, [answered]);
+    }, [answered, startedAt]);
 
     return (
         <section id="demo" className="border-y border-[var(--sd-line)] bg-[var(--sd-bg2)] px-5 py-[88px] sm:px-10">
@@ -313,20 +314,28 @@ function MiniDemo() {
                 <div className="text-center">
                     <Eyebrow>LIVE ON THIS PAGE</Eyebrow>
                     <H2 className="sm:text-[40px]">Try one round.</H2>
-                    <p className="m-0 mt-3 text-base text-[var(--sd-mut)]">One Digital SAT-style question. The clock is already running.</p>
+                    <p className="m-0 mt-3 text-base text-[var(--sd-mut)]">One Digital SAT-style question. No account needed.</p>
                 </div>
 
                 <div className={`${paperCls} mt-9 rounded-[18px] shadow-[var(--sd-shadow)]`}>
                     <div className="flex items-center justify-between bg-[#131B2C] px-[22px] py-3.5">
                         <span className={`${MONO} text-xs tracking-[0.08em] text-[#C0B0FA]`}>{DEMO_QUESTION.skillLabel}</span>
                         <div className="flex items-center gap-3">
-                            {elapsed >= 6 && (
-                                <span className={`${MONO} sd-up text-[11.5px] text-[#F08A3E]`}>Alex answered in 21s</span>
-                            )}
                             <TimerChip className="px-3 text-[15px]">{fmt(elapsed)}</TimerChip>
                         </div>
                     </div>
-                    <div className="p-5 sm:p-[26px]">
+                    {startedAt === null ? (
+                        <div className="p-5 text-center sm:p-[26px]">
+                            <p className="m-0 mb-4 text-sm text-[#333B4E]">The timer starts when you’re ready.</p>
+                            <button
+                                type="button"
+                                onClick={() => setStartedAt(Date.now())}
+                                className="rounded-[10px] bg-[#7C5CF0] px-6 py-3 text-[15px] font-bold text-white transition-colors hover:bg-[#9678FF]"
+                            >
+                                Start the demo
+                            </button>
+                        </div>
+                    ) : <div className="p-5 sm:p-[26px]">
                         <p className="m-0 text-[17px] font-medium leading-relaxed text-[#131B2C]">{DEMO_QUESTION.prompt}</p>
                         <div className="mt-5 flex flex-col gap-2.5">
                             {DEMO_QUESTION.choices.map((c) => {
@@ -347,7 +356,10 @@ function MiniDemo() {
                                     <button
                                         key={c.key}
                                         disabled={answered}
-                                        onClick={() => setPicked(c.key)}
+                                        onClick={() => {
+                                            setElapsed(Math.floor((Date.now() - startedAt) / 1000));
+                                            setPicked(c.key);
+                                        }}
                                         className={`flex items-center gap-3 rounded-xl border-2 px-[15px] py-3 text-left transition-colors ${row} ${answered ? 'cursor-default' : 'cursor-pointer'}`}
                                     >
                                         {bubble}
@@ -364,7 +376,7 @@ function MiniDemo() {
                                         {isRight ? 'Correct!' : 'Not quite.'}
                                     </span>
                                     <span className={`${MONO} text-xs ${isRight ? 'text-[#1E9A5A]' : 'text-[#C24040]'}`}>
-                                        {isRight ? '+12' : '−8'} PRACTICE ELO
+                                        {isRight ? '+12' : '−8'} DEMO RATING
                                     </span>
                                 </div>
                                 <p className="m-0 mt-3.5 text-[14.5px] leading-relaxed text-[#333B4E]">{DEMO_QUESTION.explanation}</p>
@@ -374,9 +386,15 @@ function MiniDemo() {
                                 >
                                     Create an account to keep dueling
                                 </Link>
+                                <Link
+                                    to="/diagnostic"
+                                    className="mt-3 block text-sm font-bold text-[#5736CF] underline underline-offset-4"
+                                >
+                                    Try the 3-question diagnostic without signing up
+                                </Link>
                             </div>
                         )}
-                    </div>
+                    </div>}
                 </div>
             </div>
         </section>
