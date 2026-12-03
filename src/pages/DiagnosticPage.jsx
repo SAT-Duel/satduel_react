@@ -1,11 +1,11 @@
 import React, {useState} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import axios from 'axios';
-import {ArrowRight, BookOpen, Calculator, CheckCircle2, XCircle} from 'lucide-react';
+import {ArrowRight, BookOpen, Calculator, CheckCircle2, Share2, XCircle} from 'lucide-react';
 import {Button, Card, PageContainer, Spinner} from '../components/ui';
 import PracticeQuestionCard from '../components/practice/PracticeQuestionCard';
 import {useAuth} from '../context/AuthContext';
-import SEO, {breadcrumbJsonLd, softwareAppJsonLd} from '../components/SEO';
+import SEO, {absoluteUrl, breadcrumbJsonLd, softwareAppJsonLd} from '../components/SEO';
 
 const baseUrl = import.meta.env.VITE_API_URL;
 
@@ -167,6 +167,26 @@ function ResultStep({answers, subjectKey, user}) {
     const correct = answers.filter((a) => a.correct).length;
     const level = levelFor(correct, answers.length);
     const label = SUBJECTS[subjectKey].label;
+    const [shareMessage, setShareMessage] = useState('');
+    const shareUrl = absoluteUrl('/diagnostic');
+
+    const shareDiagnostic = async () => {
+        setShareMessage('');
+        if (navigator.share) {
+            try {
+                await navigator.share({title: 'Free SAT Duel diagnostic', url: shareUrl});
+                return;
+            } catch (error) {
+                if (error?.name === 'AbortError') return;
+            }
+        }
+        try {
+            await navigator.clipboard.writeText(shareUrl);
+            setShareMessage('Diagnostic link copied.');
+        } catch {
+            setShareMessage(shareUrl);
+        }
+    };
 
     return (
         <div className="text-center">
@@ -228,6 +248,12 @@ function ResultStep({answers, subjectKey, user}) {
                         </p>
                     </>
                 )}
+                <Button type="button" onClick={shareDiagnostic} variant="ghost" block>
+                    <Share2 className="size-4" aria-hidden="true"/> Share free diagnostic
+                </Button>
+                <div role="status" className={shareMessage ? 'break-all text-sm text-[var(--sd-mut)]' : 'sr-only'}>
+                    {shareMessage === shareUrl ? <>Copy this link: {shareUrl}</> : shareMessage}
+                </div>
             </div>
         </div>
     );
