@@ -6,6 +6,7 @@ import {useAuth} from '../context/AuthContext';
 import api from '../components/api';
 import MatchingModal from '../components/Match/MatchingModal';
 import UserAvatar from '../components/UserAvatar';
+import {FriendDuelCard} from './FriendDuelPage';
 
 function MatchingPage() {
     const {token, loading, user} = useAuth();
@@ -15,6 +16,7 @@ function MatchingPage() {
     const [notice, setNotice] = useState(null);
     const [profile, setProfile] = useState(null);
     const [recentMatches, setRecentMatches] = useState([]);
+    const [friendDuelsAvailable, setFriendDuelsAvailable] = useState(false);
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -227,6 +229,10 @@ function MatchingPage() {
                                     <p className="mt-3 text-sm text-slate-400">
                                         10 questions · 5 minutes · rating on the line
                                     </p>
+                                    {friendDuelsAvailable && <a href="#friend-duels"
+                                        className="mt-2 inline-block text-sm font-bold text-primary-700 underline underline-offset-4">
+                                        New: Play a Friend Later
+                                    </a>}
                                 </div>
                             </div>
 
@@ -245,6 +251,8 @@ function MatchingPage() {
                                 </div>
                             </div>
                         </Card>
+
+                        <FriendDuelCard onAvailable={setFriendDuelsAvailable}/>
 
                         {/* Recent duels */}
                         <Card className="sat-arena-card p-5 sm:p-6">
