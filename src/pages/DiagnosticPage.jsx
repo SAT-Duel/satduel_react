@@ -1,10 +1,11 @@
 import React, {useState} from 'react';
-import {Link, useNavigate} from 'react-router-dom';
+import {Link} from 'react-router-dom';
 import axios from 'axios';
 import {ArrowRight, BookOpen, Calculator, CheckCircle2, Share2, XCircle} from 'lucide-react';
 import {Button, Card, PageContainer, Spinner} from '../components/ui';
 import PracticeQuestionCard from '../components/practice/PracticeQuestionCard';
 import {useAuth} from '../context/AuthContext';
+import {collectDiagnosticQuestions} from '../utils/diagnostic';
 import SEO, {absoluteUrl, breadcrumbJsonLd, softwareAppJsonLd} from '../components/SEO';
 
 const baseUrl = import.meta.env.VITE_API_URL;
@@ -66,11 +67,12 @@ async function fetchFromDomain(subjectKey, skills) {
     return null;
 }
 
-async function fetchDiagnosticQuestions(subjectKey) {
-    const domains = shuffled(SUBJECTS[subjectKey].domains).slice(0, QUESTION_COUNT);
-    const questions = await Promise.all(domains.map((skills) => fetchFromDomain(subjectKey, skills)));
-    // Easiest first, so the opening question is not the hardest of the three.
-    return questions.filter(Boolean).sort((a, b) => Number(a.difficulty) - Number(b.difficulty));
+function fetchDiagnosticQuestions(subjectKey) {
+    return collectDiagnosticQuestions(
+        shuffled(SUBJECTS[subjectKey].domains),
+        QUESTION_COUNT,
+        (skills) => fetchFromDomain(subjectKey, skills),
+    );
 }
 
 // Three questions cannot predict a section score, so the result is a plain
@@ -85,7 +87,7 @@ function levelFor(correct, total) {
     return {title: 'Room to grow', text: 'A few gaps showed up. Short, steady practice on these skills moves fast.'};
 }
 
-function SubjectPicker({onPick, loading}) {
+function SubjectPicker({onPick, loading, loadError, retrySubject}) {
     return (
         <div className="text-center">
             <h1 className="font-display text-3xl font-bold text-[var(--sd-text)] sm:text-4xl">
@@ -115,6 +117,15 @@ function SubjectPicker({onPick, loading}) {
                 </div>
             )}
 
+            {loadError && (
+                <div className="mx-auto mt-6 max-w-md">
+                    <p role="alert" className="text-[var(--sd-text)]">{loadError}</p>
+                    <Button type="button" onClick={() => onPick(retrySubject)} variant="secondary">
+                        Retry {SUBJECTS[retrySubject].label}
+                    </Button>
+                </div>
+            )}
+
             <div className="mt-12">
                 <Button to="/register" variant="secondary" size="lg" block className="mx-auto max-w-lg">
                     Skip the diagnostic — just create my account
@@ -128,38 +139,57 @@ function QuestionStep({question, index, total, onAnswered}) {
     const [selected, setSelected] = useState(null);
     const [result, setResult] = useState(null); // 'correct' | 'incorrect'
     const [checking, setChecking] = useState(false);
+    const [checkError, setCheckError] = useState(false);
 
     const submit = async (choiceText) => {
-        if (result || checking) return;
+        if (result || checking || choiceText == null) return;
         setSelected(choiceText);
+        setCheckError(false);
         setChecking(true);
         try {
             const resp = await axios.post(`${baseUrl}/api/check_answer/`, {
                 question_id: question.id,
                 selected_choice: choiceText,
             });
-            setResult(resp.data.result);
+            const mark = resp.data?.result;
+            if (mark === 'correct' || mark === 'incorrect') {
+                setResult(mark);
+            } else {
+                setCheckError(true);
+            }
         } catch {
-            setResult('incorrect');
+            setCheckError(true);
         } finally {
             setChecking(false);
         }
     };
 
     return (
-        <PracticeQuestionCard
-            question={question}
-            questionNumber={index + 1}
-            totalQuestions={total}
-            selectedChoice={selected}
-            onSelectChoice={setSelected}
-            onSubmit={submit}
-            submitOnSelect
-            status={result || 'Blank'}
-            checking={checking}
-            primaryAction={() => onAnswered(result === 'correct', question.question_type)}
-            primaryActionLabel={index + 1 === total ? 'See my result' : 'Next question'}
-        />
+        <>
+            <PracticeQuestionCard
+                question={question}
+                questionNumber={index + 1}
+                totalQuestions={total}
+                selectedChoice={selected}
+                onSelectChoice={setSelected}
+                onSubmit={submit}
+                submitOnSelect
+                status={result || 'Blank'}
+                checking={checking}
+                primaryAction={() => onAnswered(result === 'correct', question.question_type)}
+                primaryActionLabel={index + 1 === total ? 'See my result' : 'Next question'}
+            />
+            {checkError && (
+                <div className="mt-4 text-center">
+                    <p role="alert" className="text-[var(--sd-text)]">Couldn’t check your answer. It hasn’t been scored.</p>
+                    {selected != null && (
+                        <Button type="button" onClick={() => submit(selected)} variant="secondary">
+                            Retry answer
+                        </Button>
+                    )}
+                </div>
+            )}
+        </>
     );
 }
 
@@ -261,27 +291,28 @@ function ResultStep({answers, subjectKey, user}) {
 
 function DiagnosticPage() {
     const {user} = useAuth();
-    const navigate = useNavigate();
     const [phase, setPhase] = useState('pick'); // pick | quiz | result
     const [subjectKey, setSubjectKey] = useState(null);
     const [questions, setQuestions] = useState([]);
     const [current, setCurrent] = useState(0);
     const [answers, setAnswers] = useState([]);
     const [loading, setLoading] = useState(false);
+    const [loadError, setLoadError] = useState(null);
 
     const pickSubject = async (key) => {
         setLoading(true);
+        setLoadError(null);
         setSubjectKey(key);
         try {
             const qs = await fetchDiagnosticQuestions(key);
             if (!qs.length) {
-                navigate('/register');
+                setLoadError('There aren’t enough questions for this section right now. Retry or pick the other section.');
                 return;
             }
             setQuestions(qs);
             setPhase('quiz');
         } catch {
-            navigate('/register');
+            setLoadError('Couldn’t load the questions. Try again or pick the other section.');
         } finally {
             setLoading(false);
         }
@@ -310,7 +341,9 @@ function DiagnosticPage() {
                 ]}
             />
             <PageContainer className="max-w-3xl">
-                {phase === 'pick' && <SubjectPicker onPick={pickSubject} loading={loading}/>}
+                {phase === 'pick' && (
+                    <SubjectPicker onPick={pickSubject} loading={loading} loadError={loadError} retrySubject={subjectKey}/>
+                )}
                 {phase === 'quiz' && questions[current] && (
                     <QuestionStep
                         key={questions[current].id}
