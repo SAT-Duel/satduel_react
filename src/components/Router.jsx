@@ -21,6 +21,7 @@ const ProfilePage = React.lazy(() => import("../pages/ProfilePage"));
 const MessagesPage = React.lazy(() => import("../pages/MessagesPage"));
 const Match = React.lazy(() => import("../pages/MatchingPage"));
 const DuelBattle = React.lazy(() => import("../pages/DuelBattlePage"));
+const FriendDuel = React.lazy(() => import("../pages/FriendDuelPage"));
 const BattleResultPage = React.lazy(() => import("../pages/BattleResultPage"));
 const MatchLoadingPage = React.lazy(() => import("../pages/MatchLoadingPage"));
 const HomeDashboard = React.lazy(() => import("../pages/HomeDashboard"));
@@ -155,6 +156,7 @@ const APP_ROUTES = [
 
 // Focused, distraction-free experiences: no sidebar or top nav.
 const FULLSCREEN_ROUTES = [
+    {path: '/friend-duel', el: <FriendDuel/>},
     {path: '/duel_battle/:roomId', el: <DuelBattle/>},
     {path: '/battle_result/:roomId', el: <BattleResultPage/>},
     {path: '/match-loading/:roomId', el: <MatchLoadingPage/>},
