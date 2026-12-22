@@ -175,6 +175,7 @@ function QuestionStep({question, index, total, onAnswered}) {
                 onSubmit={submit}
                 submitOnSelect
                 status={result || 'Blank'}
+                correctAnswer={result === 'correct' ? selected : undefined}
                 checking={checking}
                 primaryAction={() => onAnswered(result === 'correct', question.question_type)}
                 primaryActionLabel={index + 1 === total ? 'See my result' : 'Next question'}
