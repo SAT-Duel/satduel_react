@@ -223,7 +223,7 @@ const GUIDE_PAGES = {
     partyGame: {
         eyebrow: 'Party mode',
         heading: 'The SAT, but it plays like a game show with your friends.',
-        intro: 'Host a room, put the six-digit code on the board, and everyone joins from their own phone. Real Digital SAT questions, live scoreboard, twenty players at once — the studying happens on the way.',
+        intro: 'Host a room, put the six-digit code on the board, and everyone joins from their own phone. Real Digital SAT questions, a live scoreboard, and room sizes for both groups of friends and classrooms.',
         cta: 'Create a party room',
         ctaTo: '/party',
         secondaryCta: 'Create a free account',
@@ -238,18 +238,18 @@ const GUIDE_PAGES = {
             {icon: Trophy, label: 'Rank', text: 'Live scoreboard each round.'},
         ],
         bullets: [
-            'Up to 20 players in one room, joining from any phone or laptop',
+            'Up to 6 players with a Free host or 50 with a Premium host, including the host',
             'Four game modes, including team play and a gold-rush wager round',
             'Real Digital SAT Math and Reading and Writing questions, not trivia',
         ],
         sections: [
             {
                 title: 'Made for classrooms and group chats',
-                text: 'Teachers use it as a warm-up, study groups use it on a call, and friends use it instead of a review session nobody wants to run. Nothing to install and no setup beyond a room code.',
+                text: 'Use it as a classroom warm-up, a study group activity or a game with friends. Create a room, share its code and have players sign in to join.',
             },
             {
                 title: 'Competition does the motivating',
-                text: 'A scoreboard that updates after every question keeps a group engaged far longer than a worksheet does. Students end up answering more questions in twenty minutes than they would alone in an hour.',
+                text: 'A scoreboard updates after each question, giving players a shared result to compare and discuss as they practice.',
             },
             {
                 title: 'The questions are the real thing',
@@ -263,15 +263,15 @@ const GUIDE_PAGES = {
             },
             {
                 question: 'How many people can play at once?',
-                answer: 'Up to 20 players in a single room. Everyone joins with the same six-digit code from a phone, tablet, or laptop.',
+                answer: 'A Free host can have up to 6 players, or a Premium host up to 50, including the host. Players join with the same six-digit code from a phone, tablet or laptop.',
             },
             {
                 question: 'Is the SAT party game free?',
-                answer: 'Yes. Hosting and joining a party room are free. You only need a free SAT Duel account.',
+                answer: 'Yes. A Free account can host a room of up to 6 players. Only the host needs Premium to host a larger room (up to 50 players). Every player needs a signed-in account to join.',
             },
             {
                 question: 'Can teachers use it with a class?',
-                answer: 'Yes. Put the join code on the board, have students join from their own devices, and run a round as a warm-up or review. Team mode splits the class into groups.',
+                answer: 'Yes. Put the join code on the board, have students sign in and join from their own devices, and run a round as a warm-up or review. Larger classes can use a Premium host room, and team mode splits players into groups.',
             },
         ],
         related: ['tournaments', 'digitalSatPractice', 'studyGuide'],
@@ -536,7 +536,7 @@ export default function SEOGuidePage({pageKey}) {
 
                     <div className="mt-8 grid gap-3 sm:grid-cols-3">
                         {page.related.map((key) => {
-                            const related = GUIDE_PAGES[key];
+                            const related = seoMeta(key);
                             return (
                                 <Link
                                     key={key}
