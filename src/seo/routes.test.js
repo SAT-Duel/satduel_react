@@ -116,3 +116,21 @@ test('sitemap lists every route exactly once, absolute', () => {
         assert.ok(xml.includes(`<loc>https://satduel.com${r.path === '/' ? '/' : r.path}</loc>`), `${r.key} missing`);
     }
 });
+
+test('related guide cards resolve their canonical route and description, not the local guide copy', async () => {
+    const {readFile} = await import('node:fs/promises');
+    const source = await readFile(new URL('../pages/seo/SEOGuidePage.jsx', import.meta.url), 'utf8');
+    // Each page keeps its links as route keys; metadata owns paths and summaries.
+    const relatedLists = [...source.matchAll(/related: \[([^\]]+)\]/g)];
+    assert.equal(relatedLists.length, 8);
+    for (const [, list] of relatedLists) {
+        for (const [, key] of list.matchAll(/'([^']+)'/g)) {
+            const meta = seoMeta(key);
+            assert.match(meta.path, /^\/[a-z-]+$/);
+            assert.ok(meta.description.length);
+        }
+    }
+    assert.match(source, /const related = seoMeta\(key\);/);
+    assert.match(source, /to=\{related\.path\}/);
+    assert.match(source, /\{related\.description\}/);
+});
